@@ -1,7 +1,7 @@
 # 🌱 AgroInventario API REST
 
 > **Sistema de Gestión de Inventario para AgroSinú S.A.S.**  
-> Cereté, Córdoba – Colombia  
+> Magangué, Bolívar – Colombia  
 > Proyecto Colaborativo – Ingeniería de Software – Universidad de Cartagena
 
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.5-brightgreen)](https://spring.io/projects/spring-boot)
@@ -273,11 +273,11 @@ docker-compose down -v
 
 ## 👥 Autores
 
-- **Estudiante 1** – Product Owner / Backend Developer
-- **Estudiante 2** – Scrum Master / Backend Developer  
-- **Estudiante 3** – Backend Developer / QA
+- **Gustavo** – Product Owner / Backend Developer
+- **Elvis** – Scrum Master / Backend Developer  
+- **Greys** – Backend Developer / QA
+- **Liseth** – Scrum Master / Backend Developer  
 
-**Universidad de Cartagena – CTEV**  
-**Asignatura:** Ingeniería de Software  
-**Tutor:** [Nombre del Tutor]  
+**Universidad de Cartagena**  
+**Asignatura:** Ingeniería de Software    
 **Año:** 2026
