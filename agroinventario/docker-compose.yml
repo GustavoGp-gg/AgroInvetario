@@ -1,0 +1,96 @@
+version: '3.8'
+
+# =====================================================
+# docker-compose.yml - AgroInventario API
+# Servicios: app (Spring Boot) + postgres + pgadmin
+# =====================================================
+# Uso:
+#   Iniciar:   docker-compose up --build -d
+#   Detener:   docker-compose down
+#   Ver logs:  docker-compose logs -f app
+# =====================================================
+
+services:
+
+  # ---- Base de datos PostgreSQL ----
+  postgres:
+    image: postgres:15-alpine
+    container_name: agroinventario-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agroinventario
+      POSTGRES_USER: agroadmin
+      POSTGRES_PASSWORD: Agro$inu2026!
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - agroinventario-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agroadmin -d agroinventario"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ---- Aplicación Spring Boot ----
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agroinventario-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: postgres
+      DB_NAME: agroinventario
+      DB_USER: agroadmin
+      DB_PASS: "Agro$inu2026!"
+      JWT_SECRET: agroinventario-secret-key-2026-sinu-cordoba-colombia-muy-segura
+      JWT_EXPIRATION: 86400000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - agroinventario-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/api/v1/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ---- Interfaz de administración pgAdmin ----
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: agroinventario-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@agroinventario.com
+      PGADMIN_DEFAULT_PASSWORD: PgAdmin2026!
+      PGADMIN_LISTEN_PORT: 5050
+    ports:
+      - "5050:5050"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    networks:
+      - agroinventario-network
+
+# ---- Volúmenes persistentes ----
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+# ---- Red interna Docker ----
+networks:
+  agroinventario-network:
+    driver: bridge
+    name: agroinventario-network

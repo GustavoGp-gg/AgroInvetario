@@ -1,0 +1,434 @@
+{
+  "info": {
+    "_postman_id": "agroinventario-api-collection",
+    "name": "AgroInventario API REST",
+    "description": "Colección completa de endpoints para el Sistema de Gestión de Inventario de AgroSinú S.A.S.\n\n**Instrucciones:**\n1. Ejecutar primero POST /auth/login con las credenciales de admin\n2. El token se guarda automáticamente en la variable {{token}}\n3. Todos los demás requests lo usan automáticamente\n\n**Credenciales disponibles:**\n- admin / Admin123! (ADMIN)\n- almacenista / Almacen123! (ALMACENISTA)\n- consultor / Consultor123! (CONSULTOR)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1", "type": "string" },
+    { "key": "token",   "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Autenticación",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 200) {",
+                "    const json = pm.response.json();",
+                "    pm.collectionVariables.set('token', json.data.token);",
+                "    pm.test('Login exitoso', () => pm.expect(json.status).to.eql('SUCCESS'));",
+                "    pm.test('Token JWT retornado', () => pm.expect(json.data.token).to.not.be.empty);",
+                "    console.log('Token guardado: ', json.data.token.substring(0,30) + '...');",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Admin123!\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"]}
+          }
+        },
+        {
+          "name": "Login - Almacenista",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"almacenista\",\n    \"password\": \"Almacen123!\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"]}
+          }
+        },
+        {
+          "name": "Login - Credenciales Incorrectas (espera 401)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": ["pm.test('Debe retornar 401', () => pm.expect(pm.response.code).to.eql(401));"],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"contraseñaincorrecta\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Productos",
+      "item": [
+        {
+          "name": "GET - Listar todos los productos",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+                "pm.test('Status SUCCESS', () => pm.expect(pm.response.json().status).to.eql('SUCCESS'));",
+                "pm.test('Data es un array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/productos", "host": ["{{baseUrl}}"], "path": ["productos"]}
+          }
+        },
+        {
+          "name": "GET - Filtrar productos por nombre",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/productos?nombre=urea",
+              "host": ["{{baseUrl}}"], "path": ["productos"],
+              "query": [{"key": "nombre", "value": "urea"}]
+            }
+          }
+        },
+        {
+          "name": "GET - Alertas de stock mínimo",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+                "const json = pm.response.json();",
+                "pm.test('Hay productos con stock crítico', () => pm.expect(json.data.length).to.be.greaterThan(0));",
+                "console.log('Productos en alerta:', json.data.length);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/productos/alertas", "host": ["{{baseUrl}}"], "path": ["productos","alertas"]}
+          }
+        },
+        {
+          "name": "GET - Obtener producto por ID",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/productos/1", "host": ["{{baseUrl}}"], "path": ["productos","1"]}
+          }
+        },
+        {
+          "name": "POST - Crear producto nuevo",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.expect(pm.response.code).to.eql(201));",
+                "const json = pm.response.json();",
+                "pm.test('Producto creado con ID', () => pm.expect(json.data.id).to.be.a('number'));",
+                "pm.collectionVariables.set('productoCreadoId', json.data.id);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Insecticida Cipermetrina 250cc\",\n    \"descripcion\": \"Insecticida piretroide de amplio espectro\",\n    \"precioCosto\": 22000,\n    \"precioVenta\": 32000,\n    \"stockActual\": 80,\n    \"stockMinimo\": 15,\n    \"unidadMedida\": \"Frasco\",\n    \"categoriaId\": 3\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/productos", "host": ["{{baseUrl}}"], "path": ["productos"]}
+          }
+        },
+        {
+          "name": "POST - Crear producto con precio inválido (espera 400 - RN-02)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": ["pm.test('Status 400 Bad Request', () => pm.expect(pm.response.code).to.eql(400));"],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Producto Inválido\",\n    \"precioCosto\": 80000,\n    \"precioVenta\": 50000,\n    \"stockActual\": 10,\n    \"categoriaId\": 1\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/productos", "host": ["{{baseUrl}}"], "path": ["productos"]}
+          }
+        },
+        {
+          "name": "PUT - Actualizar producto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Urea 46% Premium (Bulto 50 kg)\",\n    \"descripcion\": \"Fertilizante nitrogenado granulado de alta pureza\",\n    \"precioCosto\": 67000,\n    \"precioVenta\": 82000,\n    \"stockActual\": 120,\n    \"stockMinimo\": 20,\n    \"unidadMedida\": \"Bulto\",\n    \"categoriaId\": 1\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/productos/1", "host": ["{{baseUrl}}"], "path": ["productos","1"]}
+          }
+        },
+        {
+          "name": "DELETE - Desactivar producto",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": ["pm.test('Status 200 OK', () => pm.expect(pm.response.code).to.eql(200));"],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/productos/{{productoCreadoId}}", "host": ["{{baseUrl}}"], "path": ["productos","{{productoCreadoId}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔄 Movimientos de Inventario",
+      "item": [
+        {
+          "name": "POST - Registrar ENTRADA de mercancía",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.expect(pm.response.code).to.eql(201));",
+                "pm.test('Tipo es ENTRADA', () => pm.expect(pm.response.json().data.tipo).to.eql('ENTRADA'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo\": \"ENTRADA\",\n    \"cantidad\": 50,\n    \"productoId\": 1,\n    \"observaciones\": \"Compra a Ferticol S.A. - Factura #12345\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/movimientos", "host": ["{{baseUrl}}"], "path": ["movimientos"]}
+          }
+        },
+        {
+          "name": "POST - Registrar SALIDA de mercancía",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.expect(pm.response.code).to.eql(201));",
+                "pm.test('Tipo es SALIDA', () => pm.expect(pm.response.json().data.tipo).to.eql('SALIDA'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo\": \"SALIDA\",\n    \"cantidad\": 10,\n    \"productoId\": 1,\n    \"observaciones\": \"Venta a agricultor Carlos Martínez - Vereda El Prado\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/movimientos", "host": ["{{baseUrl}}"], "path": ["movimientos"]}
+          }
+        },
+        {
+          "name": "POST - SALIDA con stock insuficiente (espera 400 - RN-01)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 400 - Stock insuficiente', () => pm.expect(pm.response.code).to.eql(400));",
+                "pm.test('Mensaje de error descriptivo', () => pm.expect(pm.response.json().message).to.include('insuficiente'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo\": \"SALIDA\",\n    \"cantidad\": 99999,\n    \"productoId\": 1,\n    \"observaciones\": \"Esto debería fallar por RN-01\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/movimientos", "host": ["{{baseUrl}}"], "path": ["movimientos"]}
+          }
+        },
+        {
+          "name": "GET - Listar todos los movimientos",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/movimientos", "host": ["{{baseUrl}}"], "path": ["movimientos"]}
+          }
+        },
+        {
+          "name": "GET - Historial por producto ID",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/movimientos/producto/1", "host": ["{{baseUrl}}"], "path": ["movimientos","producto","1"]}
+          }
+        },
+        {
+          "name": "GET - Reporte por rango de fechas",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/movimientos/reporte?inicio=2026-01-01T00:00:00&fin=2026-12-31T23:59:59",
+              "host": ["{{baseUrl}}"], "path": ["movimientos","reporte"],
+              "query": [
+                {"key": "inicio", "value": "2026-01-01T00:00:00"},
+                {"key": "fin",    "value": "2026-12-31T23:59:59"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🗂️ Categorías",
+      "item": [
+        {
+          "name": "GET - Listar categorías",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/categorias", "host": ["{{baseUrl}}"], "path": ["categorias"]}
+          }
+        },
+        {
+          "name": "POST - Crear categoría",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Herbicidas Selectivos\",\n    \"descripcion\": \"Herbicidas para control de malezas específicas\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/categorias", "host": ["{{baseUrl}}"], "path": ["categorias"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏭 Proveedores",
+      "item": [
+        {
+          "name": "GET - Listar proveedores",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/proveedores", "host": ["{{baseUrl}}"], "path": ["proveedores"]}
+          }
+        },
+        {
+          "name": "POST - Crear proveedor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"AgroQuímicos del Sinú S.A.S.\",\n    \"nit\": \"901-234567-8\",\n    \"telefono\": \"3156789012\",\n    \"email\": \"ventas@agroquimicossinu.com\",\n    \"direccion\": \"Km 3 vía Cereté-Montería, Córdoba\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/proveedores", "host": ["{{baseUrl}}"], "path": ["proveedores"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Usuarios",
+      "item": [
+        {
+          "name": "GET - Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{baseUrl}}/usuarios", "host": ["{{baseUrl}}"], "path": ["usuarios"]}
+          }
+        },
+        {
+          "name": "POST - Crear usuario almacenista",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type",   "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"almacen2\",\n    \"password\": \"Almacen456!\",\n    \"email\": \"almacen2@agroinventario.com\",\n    \"nombreCompleto\": \"María López - Almacenista\",\n    \"roles\": [\"ALMACENISTA\"]\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/usuarios", "host": ["{{baseUrl}}"], "path": ["usuarios"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "🚫 Pruebas de Seguridad",
+      "item": [
+        {
+          "name": "Sin token (espera 401)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": ["pm.test('401 sin token', () => pm.expect(pm.response.code).to.eql(401));"],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/productos", "host": ["{{baseUrl}}"], "path": ["productos"]}
+          }
+        }
+      ]
+    }
+  ]
+}
