@@ -79,7 +79,7 @@ agroinventario-api/
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/[usuario]/agroinventario-api.git
+git clone https://github.com/GustavoGp-gg/AgroInvetario/tree/main/agroinventario
 cd agroinventario-api
 
 # 2. Levantar todos los servicios
